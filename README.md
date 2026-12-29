@@ -8,6 +8,8 @@ Convenience runner for serving **NemoChonk-Nano-95B-A7B-Preview** (Mistral 5 Nan
 
 - AMD Strix Halo host with `/dev/kfd` and `/dev/dri`
 - Linux with Podman
+- User in the `render` and `video` groups for GPU device access (e.g. `sudo usermod -aG render,video "$USER"`, then log in again)
+- `crun` OCI runtime for rootless Podman (`sudo apt install crun`); the script selects `crun` automatically for rootless containers so `--group-add keep-groups` preserves GPU device access. Rootful Podman does not need `crun`.
 - `git`, `curl`
 - `uvx` (used to download weights from Hugging Face)
 - For `-q8` only: `cmake` and a C++ compiler
@@ -61,6 +63,8 @@ All settings can be overridden with environment variables:
 | `PODMAN_BIN` | `podman` | Podman executable. |
 
 An existing `localhost/strigid:active` image is rebuilt automatically when it does not report the pinned Strigid version. If the container exists with a different mode variant or an older image, it is recreated.
+
+Rootless containers are created with `--runtime crun --userns=keep-id --group-add keep-groups` so the host `render`/`video` group access is retained. Inside such a container `/dev/kfd` may still appear owned by `nobody:nogroup`; that is expected and does not affect device access.
 
 ## License
 

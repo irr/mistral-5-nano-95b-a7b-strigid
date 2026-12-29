@@ -381,8 +381,14 @@ fi
 
 if ! "$PODMAN_BIN" container exists "$NAME"; then
   GROUP_ARGS=()
+  RUNTIME_ARGS=()
   if podman_is_rootless; then
+    command -v crun >/dev/null 2>&1 || {
+      echo "Error: crun is required for rootless GPU access (--group-add keep-groups)" >&2
+      exit 1
+    }
     GROUP_ARGS=(--userns=keep-id --group-add keep-groups)
+    RUNTIME_ARGS=(--runtime crun)
   else
     RENDER_GID="$(getent group render 2>/dev/null | cut -d: -f3 || true)"
     VIDEO_GID="$(getent group video 2>/dev/null | cut -d: -f3 || true)"
@@ -408,6 +414,7 @@ if ! "$PODMAN_BIN" container exists "$NAME"; then
   "$PODMAN_BIN" create --name "$NAME" \
     --label "strigid.variant=$MODE" \
     --device /dev/kfd --device /dev/dri --ipc=host --ulimit memlock=-1:-1 \
+    "${RUNTIME_ARGS[@]}" \
     "${GROUP_ARGS[@]}" \
     -p "${HOST_IP}:${PORT}:8000" \
     -v "${MODELS_DIR}:/models:ro" \
