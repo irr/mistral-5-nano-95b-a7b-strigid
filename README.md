@@ -1,6 +1,6 @@
 # Mistral 5 Nano 95B-A7B on Strigid
 
-Convenience runner for serving **NemoChonk-Nano-95B-A7B-Preview** (Mistral 5 Nano 95B-A7B) with [Strigid](https://github.com/strigid-ai/strigid) `v0.7.1` in Podman on AMD Strix Halo (`gfx1151`).
+Convenience runner for serving **NemoChonk-Nano-95B-A7B-Preview** (Mistral 5 Nano 95B-A7B) with [Strigid](https://github.com/strigid-ai/strigid) `v0.8.0` in Podman on AMD Strix Halo (`gfx1151`).
 
 `run.sh` clones/updates Strigid at the pinned tag, builds the `localhost/strigid:active` image when needed, downloads and quantizes the selected model variant, and starts (or recreates) the `strigid` container.
 
@@ -49,7 +49,7 @@ All settings can be overridden with environment variables:
 | Variable | Default | Description |
 | --- | --- | --- |
 | `STRIGID_REPO` | `/home/ivanrocha/github/strigid` | Local upstream checkout (cloned if missing, detached to `STRIGID_VERSION`). |
-| `STRIGID_VERSION` | `v0.7.1` | Pinned upstream tag to build. |
+| `STRIGID_VERSION` | `v0.8.0` | Pinned upstream tag to build. |
 | `STRIGID_REPO_URL` | `https://github.com/strigid-ai/strigid.git` | Upstream clone URL. |
 | `STRIGID_MODELS_DIR` | `$HOME/models/strigid` | Weights directory (mounted at `/models`). |
 | `STRIGID_IMAGE` | `localhost/strigid:active` | Podman image tag. |

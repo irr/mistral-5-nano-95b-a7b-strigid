@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO="${STRIGID_REPO:-/home/ivanrocha/github/strigid}"
-STRIGID_VERSION="${STRIGID_VERSION:-v0.7.1}"
+STRIGID_VERSION="${STRIGID_VERSION:-v0.8.0}"
 STRIGID_REPO_URL="${STRIGID_REPO_URL:-https://github.com/strigid-ai/strigid.git}"
 MODELS_DIR="${STRIGID_MODELS_DIR:-$HOME/models/strigid}"
 IMAGE="${STRIGID_IMAGE:-localhost/strigid:active}"
@@ -40,13 +40,13 @@ usage() {
   cat <<EOF
 Usage: run.sh [-q4 | -q8] [--rebuild]
 
-  (default)  v0.7.1 Aggressive IQ4_NL mixed-dense (MXFP4 experts + IQ4_NL
+  (default)  v0.8.0 Aggressive IQ4_NL mixed-dense (MXFP4 experts + IQ4_NL
              dense/GDP + Q8_0 global-MQA/routers/latents/DSA/LM-head + embedded MTP)
   -q4        Direct-download Unsloth UD-Q4_K_XL model + Q8_0 MTP sidecar
   -q8        Legacy full Q8_0 dense conversion via llama-quantize
   --rebuild  Rebuild localhost/strigid:active from the current checkout first
 
-The upstream checkout ($STRIGID_REPO) is cloned/updated to the pinned
+The upstream checkout ($REPO) is cloned/updated to the pinned
 $STRIGID_VERSION tag before building; an existing image is rebuilt when it
 does not report that version.
 EOF
