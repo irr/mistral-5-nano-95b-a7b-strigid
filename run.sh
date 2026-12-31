@@ -89,10 +89,11 @@ ensure_repo() {
     echo "Error: $REPO has uncommitted changes; clean it before updating to $STRIGID_VERSION" >&2
     exit 1
   fi
-  echo "Updating $REPO to $STRIGID_VERSION..."
-  if ! git -C "$REPO" fetch --tags --force origin; then
+  echo "Fetching tags for $REPO from origin..."
+  if ! GIT_TERMINAL_PROMPT=0 git -C "$REPO" fetch --tags --force origin; then
     echo "Warning: could not fetch tags from origin; trying local refs..." >&2
   fi
+  echo "Resolving $STRIGID_VERSION in $REPO..."
   local target
   target="$(git -C "$REPO" rev-parse --verify "refs/tags/${STRIGID_VERSION}^{commit}" 2>/dev/null || true)"
   if [ -z "$target" ]; then
@@ -100,6 +101,7 @@ ensure_repo() {
   fi
   [ -n "$target" ] || { echo "Error: ref '$STRIGID_VERSION' not found in $REPO" >&2; exit 1; }
   if [ "$(git -C "$REPO" rev-parse HEAD)" != "$target" ]; then
+    echo "Checking out $STRIGID_VERSION in $REPO..."
     git -C "$REPO" checkout --detach "$target"
   fi
 }
@@ -118,22 +120,34 @@ hf_download() {
 }
 
 verify_sha256() {
-  local file="$1" expected="$2" actual
+  local file="$1" expected="$2" actual path stamp_file stamp_key
   command -v sha256sum >/dev/null 2>&1 || { echo "Error: sha256sum not found in PATH" >&2; exit 1; }
-  [ -f "$MODELS_DIR/$file" ] || { echo "Error: missing $MODELS_DIR/$file" >&2; exit 1; }
-  actual="$(sha256sum "$MODELS_DIR/$file" | awk '{print $1}')"
+  path="$MODELS_DIR/$file"
+  [ -f "$path" ] || { echo "Error: missing $path" >&2; exit 1; }
+  stamp_file="$MODELS_DIR/.strigid-verified-sha256"
+  stamp_key="$file|$expected|$(stat -c '%s:%Y' "$path")"
+  if [ -f "$stamp_file" ] && grep -Fxq "$stamp_key" "$stamp_file" 2>/dev/null; then
+    return 0
+  fi
+  actual="$(sha256sum "$path" | awk '{print $1}')"
   if [ "$actual" != "$expected" ]; then
-    echo "Error: SHA-256 mismatch for $MODELS_DIR/$file" >&2
+    echo "Error: SHA-256 mismatch for $path" >&2
     echo "  expected: $expected" >&2
     echo "  actual:   $actual" >&2
     exit 1
   fi
+  printf '%s\n' "$stamp_key" >> "$stamp_file"
 }
 
 verify_checksums_file() {
-  if [ -f "$MODELS_DIR/SHA256SUMS" ] && command -v sha256sum >/dev/null 2>&1; then
-    (cd "$MODELS_DIR" && sha256sum --ignore-missing -c SHA256SUMS)
-  fi
+  local sums="$MODELS_DIR/SHA256SUMS" expected name
+  [ -f "$sums" ] || return 0
+  while read -r expected name; do
+    [ -n "$expected" ] || continue
+    case "$expected" in \#*) continue ;; esac
+    [ -n "$name" ] || continue
+    verify_sha256 "$name" "$expected"
+  done < "$sums"
 }
 
 podman_is_rootless() {
@@ -148,6 +162,7 @@ image_matches_version() {
 
 ensure_image() {
   local need_build=0
+  echo "Checking image $IMAGE for strigid-${STRIGID_VERSION#v}..."
   if [ "$REBUILD_IMAGE" = "1" ]; then
     need_build=1
   elif ! "$PODMAN_BIN" image exists "$IMAGE" >/dev/null 2>&1; then
@@ -202,6 +217,7 @@ ensure_iq4_source() {
     echo "IQ4_NL source weights missing in $MODELS_DIR; downloading from $MASTER_REPO..."
     hf_download "$MASTER_REPO" "$MASTER_REVISION" "${files[@]}"
   fi
+  echo "Verifying IQ4_NL source checksums (this can take a while)..."
   verify_sha256 "$MASTER_MODEL" "$MASTER_MODEL_SHA256"
   verify_sha256 "$MASTER_MMPROJ_FILE" "$MASTER_MMPROJ_SHA256"
   verify_checksums_file
@@ -453,4 +469,5 @@ if [ "$ready" -ne 1 ]; then
 fi
 
 echo "Strigid is running at http://${HOST_IP}:${PORT} (model nemochonk-nano-95b-a7b, variant $MODE)"
+echo "Following container logs (Ctrl-C detaches; the container keeps running)..."
 "$PODMAN_BIN" logs -f "$NAME"
